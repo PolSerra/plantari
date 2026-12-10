@@ -1,6 +1,6 @@
 // Service worker de Plantari: permet obrir l'app sense connexió.
 // Si canvies algun fitxer, puja el número de VERSION perquè el mòbil el torni a descarregar.
-const VERSION = 'plantari-v3';
+const VERSION = 'plantari-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

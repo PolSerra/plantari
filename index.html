@@ -182,17 +182,73 @@
   const MESOS = ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'];
   const DIES = ['Dl','Dt','Dc','Dj','Dv','Ds','Dg'];
   // Dies entre regs segons l'època: [hivern (nov-feb), primavera/tardor (mar-maig i oct), estiu (jun-set)]
+  // Són valors orientatius per a un pis a Catalunya (calefacció a l'hivern, calor a l'estiu).
+  // Les aromàtiques es pensen en test al balcó o la terrassa. Sempre val més tocar la terra abans de regar.
+  // Les claus no s'han de canviar mai: són les que queden guardades a les dades de cada planta.
+  const GROUPS = { interior: 'Plantes d\'interior', suculenta: 'Suculentes i cactus', aromatica: 'Aromàtiques' };
   const TYPES = {
-    custom:      { label: 'Altra / personalitzada' },
-    sansevieria: { label: 'Sansevieria',            i: [28, 21, 14] },
-    sedum:       { label: 'Sedum / cua d\'ase',     i: [21, 14, 10] },
-    cactus:      { label: 'Cactus / suculenta',     i: [28, 21, 14] },
-    zz:          { label: 'ZZ (Zamioculcas)',       i: [28, 21, 14] },
-    pothos:      { label: 'Pothos',                 i: [14, 10, 7] },
-    aspidistra:  { label: 'Aspidistra',             i: [14, 10, 7] },
-    aglaonema:   { label: 'Aglaonema',              i: [14, 10, 7] },
-    espatifil:   { label: 'Espatifil',              i: [10, 7, 5] },
-    aromatica:   { label: 'Aromàtica (menta, alfàbrega...)', i: [5, 3, 2] }
+    custom:       { label: 'Altra / personalitzada' },
+
+    // Interior
+    aglaonema:    { g: 'interior', label: 'Aglaonema',                          i: [14, 10, 7] },
+    alocasia:     { g: 'interior', label: 'Alocàsia',                           i: [10, 7, 5] },
+    anthurium:    { g: 'interior', label: 'Anturi (Anthurium)',                 i: [10, 7, 5] },
+    aspidistra:   { g: 'interior', label: 'Aspidistra',                         i: [14, 10, 7] },
+    begonia:      { g: 'interior', label: 'Begònia',                            i: [9, 7, 4] },
+    calathea:     { g: 'interior', label: 'Calathea / Maranta',                 i: [8, 6, 4] },
+    chlorophytum: { g: 'interior', label: 'Cinta (Chlorophytum)',               i: [12, 8, 5] },
+    monstera:     { g: 'interior', label: 'Costella d\'Adam (Monstera)',        i: [14, 9, 7] },
+    croton:       { g: 'interior', label: 'Crotó (Codiaeum)',                   i: [9, 7, 4] },
+    dieffenbachia:{ g: 'interior', label: 'Dieffenbachia',                      i: [12, 8, 6] },
+    dracena:      { g: 'interior', label: 'Dracena / Pal de Brasil',            i: [18, 12, 9] },
+    espatifil:    { g: 'interior', label: 'Espatifil',                          i: [10, 7, 5] },
+    falguera:     { g: 'interior', label: 'Falguera (Nephrolepis)',             i: [6, 4, 3] },
+    ficus_benj:   { g: 'interior', label: 'Ficus benjamina',                    i: [12, 8, 6] },
+    ficus_elas:   { g: 'interior', label: 'Ficus elastica / cautxú',            i: [18, 12, 9] },
+    ficus_lyr:    { g: 'interior', label: 'Ficus lyrata',                       i: [14, 10, 7] },
+    poinsettia:   { g: 'interior', label: 'Flor de Nadal (Poinsètia)',          i: [8, 6, 4] },
+    heura:        { g: 'interior', label: 'Heura (Hedera)',                     i: [12, 8, 5] },
+    hoya:         { g: 'interior', label: 'Hoya / flor de cera',                i: [18, 12, 9] },
+    orquidia:     { g: 'interior', label: 'Orquídia (Phalaenopsis)',            i: [12, 8, 7] },
+    palmera:      { g: 'interior', label: 'Palmera d\'interior (kèntia, areca)', i: [12, 8, 6] },
+    peperomia:    { g: 'interior', label: 'Peperòmia',                          i: [18, 12, 9] },
+    philodendron: { g: 'interior', label: 'Filodendre (Philodendron)',          i: [12, 8, 6] },
+    pilea:        { g: 'interior', label: 'Pilea peperomioides',                i: [14, 9, 7] },
+    pothos:       { g: 'interior', label: 'Pothos / potus',                     i: [14, 10, 7] },
+    schefflera:   { g: 'interior', label: 'Schefflera / arbre paraigua',        i: [14, 10, 7] },
+    strelitzia:   { g: 'interior', label: 'Au del paradís (Strelitzia)',        i: [14, 10, 7] },
+    syngonium:    { g: 'interior', label: 'Syngonium',                          i: [10, 7, 5] },
+    tradescantia: { g: 'interior', label: 'Tradescàntia / amor de dona',        i: [12, 8, 5] },
+    yucca:        { g: 'interior', label: 'Iuca (Yucca)',                       i: [24, 16, 12] },
+    zz:           { g: 'interior', label: 'ZZ (Zamioculcas)',                   i: [28, 21, 14] },
+
+    // Suculentes i cactus
+    aloe:         { g: 'suculenta', label: 'Àloe vera',                         i: [28, 20, 14] },
+    crassula:     { g: 'suculenta', label: 'Arbre de jade (Crassula)',          i: [28, 18, 12] },
+    cactus:       { g: 'suculenta', label: 'Cactus / suculenta (altres)',       i: [28, 21, 14] },
+    echeveria:    { g: 'suculenta', label: 'Echeveria',                         i: [28, 18, 12] },
+    haworthia:    { g: 'suculenta', label: 'Haworthia',                         i: [28, 20, 14] },
+    kalanchoe:    { g: 'suculenta', label: 'Kalanchoe',                         i: [21, 14, 10] },
+    sansevieria:  { g: 'suculenta', label: 'Sansevieria / llengua de sogra',    i: [28, 21, 14] },
+    sedum:        { g: 'suculenta', label: 'Sedum / cua d\'ase',                i: [21, 14, 10] },
+
+    // Aromàtiques (en test, a l'exterior)
+    alfabrega:    { g: 'aromatica', label: 'Alfàbrega',                         i: [5, 3, 2] },
+    cibulet:      { g: 'aromatica', label: 'Cibulet',                           i: [6, 4, 2] },
+    coriandre:    { g: 'aromatica', label: 'Coriandre',                         i: [6, 4, 2] },
+    julivert:     { g: 'aromatica', label: 'Julivert',                          i: [6, 4, 2] },
+    espigol:      { g: 'aromatica', label: 'Espígol / lavanda',                 i: [21, 14, 8] },
+    estrago:      { g: 'aromatica', label: 'Estragó',                           i: [10, 6, 4] },
+    farigola:     { g: 'aromatica', label: 'Farigola',                          i: [21, 14, 9] },
+    llorer:       { g: 'aromatica', label: 'Llorer',                            i: [14, 10, 6] },
+    marialluisa:  { g: 'aromatica', label: 'Marialluïsa',                       i: [10, 6, 3] },
+    melissa:      { g: 'aromatica', label: 'Melissa / tarongina',               i: [7, 4, 3] },
+    menta:        { g: 'aromatica', label: 'Menta / herba-sana / poliol',       i: [5, 3, 2] },
+    orenga:       { g: 'aromatica', label: 'Orenga',                            i: [14, 9, 6] },
+    romani:       { g: 'aromatica', label: 'Romaní',                            i: [21, 14, 9] },
+    sajolida:     { g: 'aromatica', label: 'Sajolida',                          i: [21, 14, 9] },
+    salvia:       { g: 'aromatica', label: 'Sàlvia',                            i: [14, 9, 6] },
+    aromatica:    { g: 'aromatica', label: 'Aromàtica (altres)',                i: [5, 3, 2] }
   };
   const EMOJIS = ['🪴','🌱','🌵','🌿','🍀','☘️','🌴','🌳','🌲','🌺','🌸','🌷','🌻','🌼','🪻','🍃','🌾','🎋','🪷','🌹','🍅','🌶️','🫑','🍓','🍋','🥑','🍄'];
 
@@ -531,13 +587,20 @@
   let editingId = null;
 
   const fType = document.getElementById('fType');
-  fType.innerHTML = Object.keys(TYPES).map(k => '<option value="' + k + '">' + TYPES[k].label + '</option>').join('');
+  // Desplegable agrupat per categories, en ordre alfabètic i amb les opcions "(altres)" al final de cada grup
+  const optionHtml = k => '<option value="' + k + '">' + esc(TYPES[k].label) + '</option>';
+  const isOther = k => /\(altres\)$/.test(TYPES[k].label);
+  fType.innerHTML = optionHtml('custom') + Object.keys(GROUPS).map(g => {
+    const keys = Object.keys(TYPES).filter(k => TYPES[k].g === g)
+      .sort((a, b) => isOther(a) - isOther(b) || TYPES[a].label.localeCompare(TYPES[b].label, 'ca'));
+    return '<optgroup label="' + esc(GROUPS[g]) + '">' + keys.map(optionHtml).join('') + '</optgroup>';
+  }).join('');
   function updateTypeUI(){
     const t = TYPES[fType.value];
     const auto = !!(t && t.i);
     document.getElementById('fIntWrap').hidden = auto;
     document.getElementById('fHint').textContent = auto
-      ? 'Interval automàtic: hivern ' + t.i[0] + ' · primavera/tardor ' + t.i[1] + ' · estiu ' + t.i[2] + ' dies (ara: ' + t.i[seasonIdx(today())] + ')'
+      ? 'Interval automàtic: hivern ' + t.i[0] + ' · primavera/tardor ' + t.i[1] + ' · estiu ' + t.i[2] + ' dies (ara: ' + t.i[seasonIdx(today())] + '). És orientatiu: toca la terra abans de regar.'
       : 'Posa tu els dies entre regs.';
   }
   fType.addEventListener('change', updateTypeUI);
