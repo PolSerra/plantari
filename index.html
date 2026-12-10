@@ -52,6 +52,8 @@
   .badge.late{background:var(--red-bg);color:var(--red)}
   .actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
   .empty{color:var(--muted);text-align:center;padding:24px 8px}
+  .note{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--amber-bg);border:1px solid var(--amber);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.9rem}
+  .note span{flex:1;min-width:180px}
 
   /* Calendari */
   .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -108,6 +110,7 @@
 <main>
   <section>
     <h2>Plantes</h2>
+    <div id="backupNote"></div>
     <div id="list"></div>
   </section>
 
@@ -193,18 +196,6 @@
   };
   const EMOJIS = ['🪴','🌱','🌵','🌿','🍀','☘️','🌴','🌳','🌲','🌺','🌸','🌷','🌻','🌼','🪻','🍃','🌾','🎋','🪷','🌹','🍅','🌶️','🫑','🍓','🍋','🥑','🍄'];
 
-  // ---------- Dades ----------
-  function load(){
-    try{
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.plants)) return s;
-    }catch(e){}
-    return { plants: [] };
-  }
-  let state = load();
-  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-
   // ---------- Dates (sempre en hora local) ----------
   const pad = n => String(n).padStart(2,'0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
@@ -214,6 +205,56 @@
   const diffDays = (a,b) => Math.round((a - b) / 864e5);
   const fmt = s => { const a = s.split('-'); return a[2] + '/' + a[1] + '/' + a[0]; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Data vàlida en format AAAA-MM-DD (rebutja coses com 2025-02-31)
+  const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parse(s)) === s;
+  const isType = t => typeof t === 'string' && Object.prototype.hasOwnProperty.call(TYPES, t);
+
+  // ---------- Dades ----------
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  // Deixa les dades en un format segur: dates vàlides, sense duplicats, camps amb el tipus correcte.
+  // Retorna també quantes dates s'han hagut de descartar.
+  function normalize(s){
+    let dropped = 0;
+    const ids = new Set();
+    const plants = (s.plants || []).filter(p => p && typeof p === 'object').map(p => {
+      const raw = Array.isArray(p.waterings) ? p.waterings : [];
+      const waterings = Array.from(new Set(raw.filter(isDate))).sort();
+      dropped += raw.length - raw.filter(isDate).length;
+      let birthday = '';
+      if (p.birthday){ if (isDate(p.birthday)) birthday = p.birthday; else dropped++; }
+      let id = typeof p.id === 'string' && p.id ? p.id : uid();
+      if (ids.has(id)) id = uid();
+      ids.add(id);
+      return {
+        id,
+        name: String(p.name || 'Planta').trim().slice(0, 40) || 'Planta',
+        emoji: firstChar(typeof p.emoji === 'string' ? p.emoji : ''),
+        birthday,
+        type: isType(p.type) ? p.type : 'custom',
+        interval: Math.min(365, Math.max(1, parseInt(p.interval, 10) || 7)),
+        notes: typeof p.notes === 'string' ? p.notes : '',
+        waterings
+      };
+    });
+    return { state: { plants }, dropped };
+  }
+  function load(){
+    try{
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.plants)) return normalize(s).state;
+    }catch(e){}
+    return { plants: [] };
+  }
+  let state;
+  let askedPersist = false;
+  function save(){
+    localStorage.setItem(KEY, JSON.stringify(state));
+    // Demana al navegador que no esborri les dades per falta d'espai o per inactivitat
+    if (!askedPersist && navigator.storage && navigator.storage.persist){
+      askedPersist = true;
+      navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+    }
+  }
 
   function lastWatered(p){ return p.waterings.length ? p.waterings[p.waterings.length-1] : null; }
   function seasonIdx(d){
@@ -258,6 +299,7 @@
     if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s))[0].segment;
     return Array.from(s)[0];
   };
+  state = load();
 
   // ---------- Accions ----------
   function addWatering(id, dateIso){
@@ -332,7 +374,9 @@
         const b = parse(p.birthday);
         for (let y = start.getFullYear(); y <= end.getFullYear(); y++){
           if (y < b.getFullYear()) continue;
-          const bd = new Date(y, b.getMonth(), b.getDate());
+          let bd = new Date(y, b.getMonth(), b.getDate());
+          // 29 de febrer en un any no de traspàs: se celebra el 28
+          if (bd.getMonth() !== b.getMonth()) bd = new Date(y, b.getMonth() + 1, 0);
           if (bd >= start && bd <= end) push(iso(bd), { type:'bday', p, years: y - b.getFullYear() });
         }
       }
@@ -365,7 +409,6 @@
   function renderDay(){
     const el = document.getElementById('day');
     const sel = parse(selected);
-    const r = gridRange();
     // Per al detall cal un rang que inclogui el dia seleccionat
     const map = eventsMap(addDays(sel,-1), addDays(sel,1));
     const evs = map[selected] || [];
@@ -394,7 +437,61 @@
     el.innerHTML = html;
   }
 
-  function render(){ renderList(); renderCal(); renderDay(); }
+  // ---------- Avís de còpia de seguretat ----------
+  const BACKUP_KEY = 'plantes.lastBackup';   // data de l'última còpia descarregada
+  const SNOOZE_KEY = 'plantes.backupSnooze'; // data fins a la qual no cal recordar-ho
+  const BACKUP_DAYS = 30;
+  function renderBackupNote(){
+    const el = document.getElementById('backupNote');
+    const last = localStorage.getItem(BACKUP_KEY);
+    const snooze = localStorage.getItem(SNOOZE_KEY);
+    const t = iso(today());
+    let msg = '';
+    if (state.plants.length && !(snooze && snooze > t)){
+      if (!isDate(last)) msg = 'Encara no has fet cap còpia de les teves plantes.';
+      else {
+        const d = diffDays(today(), parse(last));
+        if (d >= BACKUP_DAYS) msg = 'Fa ' + d + ' dies que no fas cap còpia de les teves plantes.';
+      }
+    }
+    el.innerHTML = msg
+      ? '<div class="note"><span>💾 ' + msg + '</span>' +
+        '<button class="btn small primary" data-act="backup">Fes còpia</button>' +
+        '<button class="btn small" data-act="snooze">D\'aquí a una setmana</button></div>'
+      : '';
+  }
+  document.getElementById('backupNote').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'backup') document.getElementById('btnExport').click();
+    if (b.dataset.act === 'snooze'){ localStorage.setItem(SNOOZE_KEY, iso(addDays(today(), 7))); renderBackupNote(); }
+  });
+
+  function render(){ renderBackupNote(); renderList(); renderCal(); renderDay(); }
+
+  // ---------- Canvi de dia i altres pestanyes ----------
+  // Si l'app es queda oberta (o en segon pla) i passa la mitjanit, cal moure "avui" i recalcular-ho tot.
+  let shownDay = iso(today());
+  function checkNewDay(){
+    const t = today(), k = iso(t);
+    if (k === shownDay) return false;
+    const old = parse(shownDay);
+    if (selected === shownDay) selected = k;
+    if (view.y === old.getFullYear() && view.m === old.getMonth()) view = { y: t.getFullYear(), m: t.getMonth() };
+    shownDay = k;
+    return true;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    checkNewDay();
+    render();
+  });
+  setInterval(() => { if (checkNewDay()) render(); }, 60 * 1000);
+  // Si l'app està oberta en dues pestanyes, mantenir-les iguals
+  window.addEventListener('storage', e => {
+    if (e.key === KEY){ state = load(); render(); }
+    else if (e.key === BACKUP_KEY || e.key === SNOOZE_KEY) renderBackupNote();
+  });
 
   // ---------- Diàleg ----------
   const dlg = document.getElementById('dlg');
@@ -523,6 +620,9 @@
     a.download = 'plantes-' + iso(today()) + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    localStorage.setItem(BACKUP_KEY, iso(today()));
+    localStorage.removeItem(SNOOZE_KEY);
+    renderBackupNote();
   });
   document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
   document.getElementById('fileImport').addEventListener('change', e => {
@@ -533,16 +633,10 @@
       try{
         const s = JSON.parse(r.result);
         if (!s || !Array.isArray(s.plants)) throw new Error('format');
-        s.plants.forEach(p => {
-          if (!p.id) p.id = uid();
-          p.waterings = Array.isArray(p.waterings) ? p.waterings.slice().sort() : [];
-          p.interval = Math.max(1, parseInt(p.interval, 10) || 7);
-          if (!TYPES[p.type]) p.type = 'custom';
-          p.emoji = p.emoji || '🪴';
-          p.name = p.name || 'Planta';
-        });
-        if (confirm('Això substituirà les dades actuals per les del fitxer (' + s.plants.length + ' plantes). Continuar?')){
-          state = s; save(); render();
+        const n = normalize(s);
+        const avis = n.dropped ? '\n\nAtenció: ' + n.dropped + (n.dropped === 1 ? ' data no és vàlida i es descartarà.' : ' dates no són vàlides i es descartaran.') : '';
+        if (confirm('Això substituirà les dades actuals per les del fitxer (' + n.state.plants.length + (n.state.plants.length === 1 ? ' planta' : ' plantes') + '). Continuar?' + avis)){
+          state = n.state; save(); render();
         }
       }catch(err){ alert('El fitxer no és vàlid.'); }
       e.target.value = '';
