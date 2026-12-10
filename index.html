@@ -238,22 +238,52 @@
     });
     return { state: { plants }, dropped };
   }
+  // Accés a localStorage que mai peta: hi ha navegadors o modes (privat, vista d'un fitxer...) que no el deixen fer servir
+  const store = {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k, v){ try{ localStorage.setItem(k, v); return null; }catch(e){ return e; } },
+    del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  };
+  const storageError = e => e && e.name === 'QuotaExceededError'
+    ? 'L\'espai per guardar dades del navegador és ple.'
+    : 'Aquest navegador no deixa guardar dades (per exemple, en navegació privada).';
+  // Es comprova un cop en obrir l'app; si no es pot guardar, es mostra un avís fix
+  const storageProblem = (() => {
+    const e = store.set('plantes.test', '1');
+    store.del('plantes.test');
+    return e ? storageError(e) : '';
+  })();
+
   function load(){
     try{
-      const s = JSON.parse(localStorage.getItem(KEY));
+      const s = JSON.parse(store.get(KEY));
       if (s && Array.isArray(s.plants)) return normalize(s).state;
     }catch(e){}
     return { plants: [] };
   }
   let state;
   let askedPersist = false;
+  // Desa l'estat. Retorna true si ha anat bé; si no, avisa i retorna false.
   function save(){
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const err = store.set(KEY, JSON.stringify(state));
+    if (err){
+      alert('No s\'ha pogut desar. ' + storageError(err) + '\n\nEl canvi no s\'ha guardat.');
+      return false;
+    }
     // Demana al navegador que no esborri les dades per falta d'espai o per inactivitat
     if (!askedPersist && navigator.storage && navigator.storage.persist){
       askedPersist = true;
       navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
     }
+    return true;
+  }
+  // Aplica un canvi a l'estat i el desa; si no es pot desar, deixa l'estat com estava
+  function change(mutate){
+    const before = JSON.stringify(state);
+    mutate();
+    if (save()) return true;
+    state = JSON.parse(before);
+    return false;
   }
 
   function lastWatered(p){ return p.waterings.length ? p.waterings[p.waterings.length-1] : null; }
@@ -305,15 +335,14 @@
   function addWatering(id, dateIso){
     const p = state.plants.find(x => x.id === id);
     if (!p || p.waterings.includes(dateIso)) return;
-    p.waterings.push(dateIso);
-    p.waterings.sort();
-    save(); render();
+    change(() => { p.waterings.push(dateIso); p.waterings.sort(); });
+    render();
   }
   function removeWatering(id, dateIso){
     const p = state.plants.find(x => x.id === id);
     if (!p) return;
-    p.waterings = p.waterings.filter(w => w !== dateIso);
-    save(); render();
+    change(() => { p.waterings = p.waterings.filter(w => w !== dateIso); });
+    render();
   }
 
   // ---------- Llista ----------
@@ -443,8 +472,12 @@
   const BACKUP_DAYS = 30;
   function renderBackupNote(){
     const el = document.getElementById('backupNote');
-    const last = localStorage.getItem(BACKUP_KEY);
-    const snooze = localStorage.getItem(SNOOZE_KEY);
+    if (storageProblem){
+      el.innerHTML = '<div class="note"><span>⚠️ ' + storageProblem + ' Els canvis que facis no es guardaran.</span></div>';
+      return;
+    }
+    const last = store.get(BACKUP_KEY);
+    const snooze = store.get(SNOOZE_KEY);
     const t = iso(today());
     let msg = '';
     if (state.plants.length && !(snooze && snooze > t)){
@@ -464,7 +497,7 @@
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     if (b.dataset.act === 'backup') document.getElementById('btnExport').click();
-    if (b.dataset.act === 'snooze'){ localStorage.setItem(SNOOZE_KEY, iso(addDays(today(), 7))); renderBackupNote(); }
+    if (b.dataset.act === 'snooze'){ store.set(SNOOZE_KEY, iso(addDays(today(), 7))); renderBackupNote(); }
   });
 
   function render(){ renderBackupNote(); renderList(); renderCal(); renderDay(); }
@@ -557,8 +590,8 @@
   document.getElementById('btnDelete').addEventListener('click', () => {
     const p = state.plants.find(x => x.id === editingId);
     if (p && confirm('Segur que vols eliminar «' + p.name + '»? No es pot desfer.')){
-      state.plants = state.plants.filter(x => x.id !== editingId);
-      save(); dlg.close(); render();
+      if (change(() => { state.plants = state.plants.filter(x => x.id !== editingId); })) dlg.close();
+      render();
     }
   });
   document.getElementById('form').addEventListener('submit', e => {
@@ -573,13 +606,17 @@
       interval: Math.max(1, parseInt(document.getElementById('fInterval').value, 10) || 7),
       notes: document.getElementById('fNotes').value.trim()
     };
-    if (editingId){
-      Object.assign(state.plants.find(x => x.id === editingId), data);
-    } else {
-      const last = document.getElementById('fLast').value;
-      state.plants.push(Object.assign({ id: uid(), waterings: last ? [last] : [] }, data));
-    }
-    save(); dlg.close(); render();
+    const ok = change(() => {
+      if (editingId){
+        Object.assign(state.plants.find(x => x.id === editingId), data);
+      } else {
+        const last = document.getElementById('fLast').value;
+        state.plants.push(Object.assign({ id: uid(), waterings: last ? [last] : [] }, data));
+      }
+    });
+    // Si no s'ha pogut desar, el diàleg es queda obert perquè no es perdi el que has escrit
+    if (ok) dlg.close();
+    render();
   });
 
   // ---------- Esdeveniments ----------
@@ -620,8 +657,8 @@
     a.download = 'plantes-' + iso(today()) + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    localStorage.setItem(BACKUP_KEY, iso(today()));
-    localStorage.removeItem(SNOOZE_KEY);
+    store.set(BACKUP_KEY, iso(today()));
+    store.del(SNOOZE_KEY);
     renderBackupNote();
   });
   document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
@@ -636,7 +673,8 @@
         const n = normalize(s);
         const avis = n.dropped ? '\n\nAtenció: ' + n.dropped + (n.dropped === 1 ? ' data no és vàlida i es descartarà.' : ' dates no són vàlides i es descartaran.') : '';
         if (confirm('Això substituirà les dades actuals per les del fitxer (' + n.state.plants.length + (n.state.plants.length === 1 ? ' planta' : ' plantes') + '). Continuar?' + avis)){
-          state = n.state; save(); render();
+          change(() => { state = n.state; });
+          render();
         }
       }catch(err){ alert('El fitxer no és vàlid.'); }
       e.target.value = '';
