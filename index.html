@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plantari</title>
+<meta name="theme-color" content="#3f8f4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plantari">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f4f7f2; --card:#ffffff; --ink:#1f2a1f; --muted:#6b7a6b; --line:#dfe7da;
+    --green:#3f8f4f; --green-d:#2f7040; --blue:#3b82c4; --blue-bg:#e3f0fb;
+    --red:#c0392b; --red-bg:#fbe7e4; --amber:#b9770e; --amber-bg:#fdf1dc; --pink-bg:#fde8f1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141a14; --card:#1d261d; --ink:#e6efe6; --muted:#93a393; --line:#2c382c;
+      --green:#5cb26e; --green-d:#7ccb8d; --blue:#6aaae0; --blue-bg:#1d3347;
+      --red:#e2705f; --red-bg:#3b1f1b; --amber:#e0a443; --amber-bg:#3a2d12; --pink-bg:#3a1f2c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  h1{margin:0;font-size:1.3rem}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit}
+  .btn:hover{border-color:var(--green)}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.primary:hover{background:var(--green-d)}
+  .btn.danger{color:var(--red);border-color:var(--red)}
+  .btn.small{padding:5px 9px;font-size:.88rem}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1.4fr);gap:18px;padding:18px 20px;max-width:1200px;margin:0 auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+
+  /* Llista */
+  .plant{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+  .plant .emo{font-size:2rem;line-height:1}
+  .plant .body{flex:1;min-width:0}
+  .plant .name{font-weight:600}
+  .plant .meta{color:var(--muted);font-size:.85rem}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.8rem;font-weight:600;margin:4px 0}
+  .badge.ok{background:var(--blue-bg);color:var(--blue)}
+  .badge.today{background:var(--amber-bg);color:var(--amber)}
+  .badge.late{background:var(--red-bg);color:var(--red)}
+  .actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .empty{color:var(--muted);text-align:center;padding:24px 8px}
+
+  /* Calendari */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .cal-head strong{font-size:1.05rem}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow{font-size:.75rem;color:var(--muted);text-align:center;padding:2px 0}
+  .cell{min-height:70px;border:1px solid var(--line);border-radius:8px;padding:3px 4px;cursor:pointer;background:var(--card);overflow:hidden}
+  .cell:hover{border-color:var(--green)}
+  .cell.other{opacity:.45}
+  .cell.today{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+  .cell.sel{background:var(--blue-bg)}
+  .cell .n{font-size:.75rem;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+  .chip{font-size:.85rem;line-height:1;padding:2px 3px;border-radius:6px;border:1px solid transparent}
+  .chip.water{background:var(--blue-bg)}
+  .chip.due{border:1px dashed var(--amber);background:var(--amber-bg)}
+  .chip.late{border:1px dashed var(--red);background:var(--red-bg)}
+  .chip.bday{background:var(--pink-bg)}
+  @media(max-width:520px){.cell{min-height:54px}.chip{font-size:.72rem}}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:10px}
+
+  /* Detall del dia */
+  .day{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .ev{display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap}
+  .ev .t{flex:1;min-width:140px}
+
+  /* Dialog */
+  dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(460px,94vw)}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .emojis{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .emojis button{font-size:1.3rem;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;padding:3px 6px}
+  .emojis button.on{border-color:var(--green);background:var(--blue-bg)}
+  .hist{max-height:120px;overflow:auto;font-size:.9rem;margin-top:4px}
+  .hist div{display:flex;justify-content:space-between;padding:2px 0}
+  .hist button{border:none;background:none;color:var(--red);cursor:pointer}
+  .foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🪴 Plantari</h1>
+  <div class="toolbar">
+    <button class="btn primary" id="btnNew">＋ Nova planta</button>
+    <button class="btn" id="btnExport">⬇ Còpia</button>
+    <button class="btn" id="btnImport">⬆ Restaurar</button>
+    <input type="file" id="fileImport" accept="application/json" hidden>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Plantes</h2>
+    <div id="list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="cal-head">
+      <button class="btn small" id="prev">‹</button>
+      <strong id="calTitle"></strong>
+      <div>
+        <button class="btn small" id="todayBtn">Avui</button>
+        <button class="btn small" id="next">›</button>
+      </div>
+    </div>
+    <div class="grid" id="dows"></div>
+    <div class="grid" id="cal"></div>
+    <div class="legend">
+      <span><span class="chip water">🌱</span> regada</span>
+      <span><span class="chip due">🌱</span> toca regar</span>
+      <span><span class="chip late">🌱</span> amb retard</span>
+      <span><span class="chip bday">🎂</span> aniversari</span>
+    </div>
+    <div class="day" id="day"></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form id="form">
+    <h2 id="dlgTitle">Nova planta</h2>
+    <label>Nom</label>
+    <input type="text" id="fName" required maxlength="40" placeholder="Ex.: Cua d'ase">
+    <label>Emoticona</label>
+    <input type="text" id="fEmoji" maxlength="8" placeholder="🪴">
+    <div class="emojis" id="emojis"></div>
+    <label>Tipus de planta</label>
+    <select id="fType"></select>
+    <div class="hint" id="fHint" style="margin-top:6px"></div>
+    <div class="row">
+      <div>
+        <label>Aniversari (quan la vas tenir)</label>
+        <input type="date" id="fBday">
+      </div>
+      <div id="fIntWrap">
+        <label>Regar cada (dies)</label>
+        <input type="number" id="fInterval" min="1" max="365" value="7">
+      </div>
+    </div>
+    <div id="lastWrap">
+      <label>Última vegada que s'ha regat (opcional)</label>
+      <input type="date" id="fLast">
+    </div>
+    <div id="histWrap" hidden>
+      <label>Historial de regs</label>
+      <div class="hist" id="hist"></div>
+    </div>
+    <label>Notes</label>
+    <textarea id="fNotes" rows="2" placeholder="Llum, substrat, test..."></textarea>
+    <div class="foot">
+      <button type="button" class="btn danger" id="btnDelete" hidden>Eliminar</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" id="btnCancel">Cancel·la</button>
+      <button type="submit" class="btn primary">Desa</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  const KEY = 'plantes.v1';
+  const MESOS = ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'];
+  const DIES = ['Dl','Dt','Dc','Dj','Dv','Ds','Dg'];
+  // Dies entre regs segons l'època: [hivern (nov-feb), primavera/tardor (mar-maig i oct), estiu (jun-set)]
+  const TYPES = {
+    custom:      { label: 'Altra / personalitzada' },
+    sansevieria: { label: 'Sansevieria',            i: [28, 21, 14] },
+    sedum:       { label: 'Sedum / cua d\'ase',     i: [21, 14, 10] },
+    cactus:      { label: 'Cactus / suculenta',     i: [28, 21, 14] },
+    zz:          { label: 'ZZ (Zamioculcas)',       i: [28, 21, 14] },
+    pothos:      { label: 'Pothos',                 i: [14, 10, 7] },
+    aspidistra:  { label: 'Aspidistra',             i: [14, 10, 7] },
+    aglaonema:   { label: 'Aglaonema',              i: [14, 10, 7] },
+    espatifil:   { label: 'Espatifil',              i: [10, 7, 5] },
+    aromatica:   { label: 'Aromàtica (menta, alfàbrega...)', i: [5, 3, 2] }
+  };
+  const EMOJIS = ['🪴','🌱','🌵','🌿','🍀','☘️','🌴','🌳','🌲','🌺','🌸','🌷','🌻','🌼','🪻','🍃','🌾','🎋','🪷','🌹','🍅','🌶️','🫑','🍓','🍋','🥑','🍄'];
+
+  // ---------- Dades ----------
+  function load(){
+    try{
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.plants)) return s;
+    }catch(e){}
+    return { plants: [] };
+  }
+  let state = load();
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  // ---------- Dates (sempre en hora local) ----------
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  const parse = s => { const a = s.split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); };
+  const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const addDays = (d,n) => { const r = new Date(d.getFullYear(), d.getMonth(), d.getDate()); r.setDate(r.getDate()+n); return r; };
+  const diffDays = (a,b) => Math.round((a - b) / 864e5);
+  const fmt = s => { const a = s.split('-'); return a[2] + '/' + a[1] + '/' + a[0]; };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function lastWatered(p){ return p.waterings.length ? p.waterings[p.waterings.length-1] : null; }
+  function seasonIdx(d){
+    const m = d.getMonth(); // 0 = gener
+    if (m >= 10 || m <= 1) return 0; // hivern
+    if (m >= 5 && m <= 8) return 2;  // estiu
+    return 1;                        // primavera / tardor
+  }
+  // Interval de reg d'una planta en una data: automàtic si té tipus, manual si és personalitzada
+  function intervalOf(p, d){
+    const t = TYPES[p.type];
+    if (!t || !t.i) return p.interval;
+    return t.i[seasonIdx(d || today())];
+  }
+  function nextDue(p){
+    const l = lastWatered(p);
+    return l ? addDays(parse(l), intervalOf(p, parse(l))) : today();
+  }
+  function status(p){
+    const d = diffDays(nextDue(p), today());
+    if (!lastWatered(p)) return { cls:'today', text:'Encara sense reg registrat', d: 0 };
+    if (d < 0) return { cls:'late', text:'Fa ' + (-d) + (d === -1 ? ' dia' : ' dies') + ' que tocava regar', d };
+    if (d === 0) return { cls:'today', text:'Toca regar avui 💧', d };
+    if (d === 1) return { cls:'ok', text:'Toca regar demà', d };
+    return { cls:'ok', text:'Toca regar d\'aquí a ' + d + ' dies', d };
+  }
+  function ageText(b){
+    const bd = parse(b), t = today();
+    let m = (t.getFullYear()-bd.getFullYear())*12 + t.getMonth() - bd.getMonth();
+    if (t.getDate() < bd.getDate()) m--;
+    if (m < 0) return '';
+    const y = Math.floor(m/12), mm = m % 12;
+    if (!y && !mm) return diffDays(t, bd) + ' dies';
+    const parts = [];
+    if (y) parts.push(y + (y === 1 ? ' any' : ' anys'));
+    if (mm) parts.push(mm + (mm === 1 ? ' mes' : ' mesos'));
+    return parts.join(' i ');
+  }
+  const firstChar = s => {
+    s = (s || '').trim();
+    if (!s) return '🪴';
+    if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s))[0].segment;
+    return Array.from(s)[0];
+  };
+
+  // ---------- Accions ----------
+  function addWatering(id, dateIso){
+    const p = state.plants.find(x => x.id === id);
+    if (!p || p.waterings.includes(dateIso)) return;
+    p.waterings.push(dateIso);
+    p.waterings.sort();
+    save(); render();
+  }
+  function removeWatering(id, dateIso){
+    const p = state.plants.find(x => x.id === id);
+    if (!p) return;
+    p.waterings = p.waterings.filter(w => w !== dateIso);
+    save(); render();
+  }
+
+  // ---------- Llista ----------
+  function renderList(){
+    const el = document.getElementById('list');
+    if (!state.plants.length){
+      el.innerHTML = '<div class="empty panel">Encara no tens cap planta.<br>Prem «Nova planta» per afegir la primera 🌱</div>';
+      return;
+    }
+    const sorted = state.plants.slice().sort((a,b) => status(a).d - status(b).d || a.name.localeCompare(b.name));
+    el.innerHTML = sorted.map(p => {
+      const s = status(p), l = lastWatered(p);
+      return '<div class="plant" data-id="' + p.id + '">' +
+        '<div class="emo">' + esc(p.emoji) + '</div>' +
+        '<div class="body">' +
+          '<div class="name">' + esc(p.name) + '</div>' +
+          '<span class="badge ' + s.cls + '">' + esc(s.text) + '</span>' +
+          '<div class="meta">' + (TYPES[p.type] && TYPES[p.type].i ? esc(TYPES[p.type].label) + ' · ' : '') + 'Cada ' + intervalOf(p, today()) + ' dies' + (l ? ' · Últim reg: ' + fmt(l) : '') + '</div>' +
+          (p.birthday ? '<div class="meta">🎂 ' + fmt(p.birthday) + (ageText(p.birthday) ? ' · ' + ageText(p.birthday) : '') + '</div>' : '') +
+          (p.notes ? '<div class="meta">📝 ' + esc(p.notes) + '</div>' : '') +
+          '<div class="actions">' +
+            '<button class="btn small primary" data-act="water">💧 Regada avui</button>' +
+            '<button class="btn small" data-act="edit">Edita</button>' +
+          '</div>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  // ---------- Calendari ----------
+  const now = today();
+  let view = { y: now.getFullYear(), m: now.getMonth() };
+  let selected = iso(now);
+
+  function gridRange(){
+    const first = new Date(view.y, view.m, 1);
+    const offset = (first.getDay() + 6) % 7; // dilluns primer
+    const start = addDays(first, -offset);
+    return { start, end: addDays(start, 41) };
+  }
+
+  function eventsMap(start, end){
+    const map = {};
+    const push = (k,e) => { (map[k] = map[k] || []).push(e); };
+    const t = today();
+    state.plants.forEach(p => {
+      p.waterings.forEach(w => { if (w >= iso(start) && w <= iso(end)) push(w, { type:'water', p }); });
+      // Propers regs previstos
+      let nd = nextDue(p);
+      const overdue = nd < t;
+      let d = overdue ? t : nd;
+      let first = true, guard = 0;
+      while (d <= end && guard++ < 500){
+        if (d >= start) push(iso(d), { type: (first && overdue) ? 'late' : 'due', p });
+        first = false;
+        d = addDays(d, intervalOf(p, d));
+      }
+      if (p.birthday){
+        const b = parse(p.birthday);
+        for (let y = start.getFullYear(); y <= end.getFullYear(); y++){
+          if (y < b.getFullYear()) continue;
+          const bd = new Date(y, b.getMonth(), b.getDate());
+          if (bd >= start && bd <= end) push(iso(bd), { type:'bday', p, years: y - b.getFullYear() });
+        }
+      }
+    });
+    return map;
+  }
+
+  function renderCal(){
+    document.getElementById('calTitle').textContent = MESOS[view.m] + ' ' + view.y;
+    document.getElementById('dows').innerHTML = DIES.map(d => '<div class="dow">' + d + '</div>').join('');
+    const r = gridRange();
+    const map = eventsMap(r.start, r.end);
+    const t = iso(today());
+    let html = '';
+    for (let i = 0; i < 42; i++){
+      const d = addDays(r.start, i), k = iso(d);
+      const evs = map[k] || [];
+      const cls = ['cell'];
+      if (d.getMonth() !== view.m) cls.push('other');
+      if (k === t) cls.push('today');
+      if (k === selected) cls.push('sel');
+      html += '<div class="' + cls.join(' ') + '" data-date="' + k + '">' +
+        '<div class="n">' + d.getDate() + '</div><div class="chips">' +
+        evs.map(e => '<span class="chip ' + e.type + '" title="' + esc(e.p.name) + '">' + (e.type === 'bday' ? '🎂' : '') + esc(e.p.emoji) + '</span>').join('') +
+        '</div></div>';
+    }
+    document.getElementById('cal').innerHTML = html;
+  }
+
+  function renderDay(){
+    const el = document.getElementById('day');
+    const sel = parse(selected);
+    const r = gridRange();
+    // Per al detall cal un rang que inclogui el dia seleccionat
+    const map = eventsMap(addDays(sel,-1), addDays(sel,1));
+    const evs = map[selected] || [];
+    const isPastOrToday = selected <= iso(today());
+    let html = '<h2>' + sel.getDate() + ' de ' + MESOS[sel.getMonth()].toLowerCase() + ' de ' + sel.getFullYear() + '</h2>';
+    if (!evs.length) html += '<div class="meta" style="color:var(--muted)">Cap esdeveniment.</div>';
+    evs.forEach(e => {
+      let txt = '';
+      if (e.type === 'water') txt = '💧 Regada';
+      if (e.type === 'due') txt = '⏰ Toca regar';
+      if (e.type === 'late') txt = '⚠️ Toca regar (amb retard)';
+      if (e.type === 'bday') txt = '🎂 Aniversari' + (e.years ? ' · ' + e.years + (e.years === 1 ? ' any' : ' anys') : '');
+      html += '<div class="ev"><span class="t">' + esc(e.p.emoji) + ' <strong>' + esc(e.p.name) + '</strong> — ' + txt + '</span>';
+      if (e.type === 'water') html += '<button class="btn small danger" data-act="unwater" data-id="' + e.p.id + '">Treure</button>';
+      if (e.type === 'due' || e.type === 'late') html += '<button class="btn small primary" data-act="waterday" data-id="' + e.p.id + '">💧 Regada</button>';
+      html += '</div>';
+    });
+    // Registrar un reg retroactiu per a qualsevol planta
+    if (isPastOrToday && state.plants.length){
+      const pending = state.plants.filter(p => !p.waterings.includes(selected) && !evs.some(e => e.p.id === p.id && (e.type === 'due' || e.type === 'late')));
+      if (pending.length){
+        html += '<div class="hint">Marcar com a regada aquest dia:</div><div class="actions">' +
+          pending.map(p => '<button class="btn small" data-act="waterday" data-id="' + p.id + '">' + esc(p.emoji) + ' ' + esc(p.name) + '</button>').join('') + '</div>';
+      }
+    }
+    el.innerHTML = html;
+  }
+
+  function render(){ renderList(); renderCal(); renderDay(); }
+
+  // ---------- Diàleg ----------
+  const dlg = document.getElementById('dlg');
+  let editingId = null;
+
+  const fType = document.getElementById('fType');
+  fType.innerHTML = Object.keys(TYPES).map(k => '<option value="' + k + '">' + TYPES[k].label + '</option>').join('');
+  function updateTypeUI(){
+    const t = TYPES[fType.value];
+    const auto = !!(t && t.i);
+    document.getElementById('fIntWrap').hidden = auto;
+    document.getElementById('fHint').textContent = auto
+      ? 'Interval automàtic: hivern ' + t.i[0] + ' · primavera/tardor ' + t.i[1] + ' · estiu ' + t.i[2] + ' dies (ara: ' + t.i[seasonIdx(today())] + ')'
+      : 'Posa tu els dies entre regs.';
+  }
+  fType.addEventListener('change', updateTypeUI);
+
+  function buildEmojis(cur){
+    const box = document.getElementById('emojis');
+    box.innerHTML = EMOJIS.map(e => '<button type="button" class="' + (e === cur ? 'on' : '') + '" data-e="' + e + '">' + e + '</button>').join('');
+  }
+  function renderHist(p){
+    const h = document.getElementById('hist');
+    const list = p.waterings.slice().reverse();
+    h.innerHTML = list.length
+      ? list.map(w => '<div><span>💧 ' + fmt(w) + '</span><button type="button" data-w="' + w + '">✕</button></div>').join('')
+      : '<div style="color:var(--muted)">Encara res.</div>';
+  }
+  function openDialog(id){
+    editingId = id || null;
+    const p = id ? state.plants.find(x => x.id === id) : null;
+    document.getElementById('dlgTitle').textContent = p ? 'Edita la planta' : 'Nova planta';
+    document.getElementById('fName').value = p ? p.name : '';
+    document.getElementById('fEmoji').value = p ? p.emoji : '🪴';
+    document.getElementById('fBday').value = p ? (p.birthday || '') : iso(today());
+    document.getElementById('fInterval').value = p ? p.interval : 7;
+    fType.value = (p && TYPES[p.type]) ? p.type : 'custom';
+    updateTypeUI();
+    document.getElementById('fLast').value = '';
+    document.getElementById('fNotes').value = p ? (p.notes || '') : '';
+    document.getElementById('lastWrap').hidden = !!p;
+    document.getElementById('histWrap').hidden = !p;
+    document.getElementById('btnDelete').hidden = !p;
+    if (p) renderHist(p);
+    buildEmojis(p ? p.emoji : '🪴');
+    dlg.showModal();
+    document.getElementById('fName').focus();
+  }
+
+  document.getElementById('emojis').addEventListener('click', e => {
+    const b = e.target.closest('button[data-e]');
+    if (!b) return;
+    document.getElementById('fEmoji').value = b.dataset.e;
+    buildEmojis(b.dataset.e);
+  });
+  document.getElementById('hist').addEventListener('click', e => {
+    const b = e.target.closest('button[data-w]');
+    if (!b || !editingId) return;
+    removeWatering(editingId, b.dataset.w);
+    renderHist(state.plants.find(x => x.id === editingId));
+  });
+  document.getElementById('btnCancel').addEventListener('click', () => dlg.close());
+  document.getElementById('btnDelete').addEventListener('click', () => {
+    const p = state.plants.find(x => x.id === editingId);
+    if (p && confirm('Segur que vols eliminar «' + p.name + '»? No es pot desfer.')){
+      state.plants = state.plants.filter(x => x.id !== editingId);
+      save(); dlg.close(); render();
+    }
+  });
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('fName').value.trim();
+    if (!name) return;
+    const data = {
+      name,
+      emoji: firstChar(document.getElementById('fEmoji').value),
+      birthday: document.getElementById('fBday').value || '',
+      type: fType.value,
+      interval: Math.max(1, parseInt(document.getElementById('fInterval').value, 10) || 7),
+      notes: document.getElementById('fNotes').value.trim()
+    };
+    if (editingId){
+      Object.assign(state.plants.find(x => x.id === editingId), data);
+    } else {
+      const last = document.getElementById('fLast').value;
+      state.plants.push(Object.assign({ id: uid(), waterings: last ? [last] : [] }, data));
+    }
+    save(); dlg.close(); render();
+  });
+
+  // ---------- Esdeveniments ----------
+  document.getElementById('btnNew').addEventListener('click', () => openDialog(null));
+  document.getElementById('prev').addEventListener('click', () => { view.m--; if (view.m < 0){ view.m = 11; view.y--; } renderCal(); });
+  document.getElementById('next').addEventListener('click', () => { view.m++; if (view.m > 11){ view.m = 0; view.y++; } renderCal(); });
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    const t = today(); view = { y: t.getFullYear(), m: t.getMonth() }; selected = iso(t); render();
+  });
+  document.getElementById('cal').addEventListener('click', e => {
+    const c = e.target.closest('.cell');
+    if (!c) return;
+    selected = c.dataset.date; renderCal(); renderDay();
+  });
+  document.getElementById('list').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    const card = e.target.closest('.plant');
+    if (!b || !card) return;
+    if (b.dataset.act === 'water') addWatering(card.dataset.id, iso(today()));
+    if (b.dataset.act === 'edit') openDialog(card.dataset.id);
+  });
+  document.getElementById('day').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'waterday'){
+      // Un reg futur no té sentit: es registra com a avui si el dia és posterior
+      const d = selected > iso(today()) ? iso(today()) : selected;
+      addWatering(b.dataset.id, d);
+    }
+    if (b.dataset.act === 'unwater') removeWatering(b.dataset.id, selected);
+  });
+
+  // ---------- Còpia de seguretat ----------
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'plantes-' + iso(today()) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+  document.getElementById('fileImport').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const s = JSON.parse(r.result);
+        if (!s || !Array.isArray(s.plants)) throw new Error('format');
+        s.plants.forEach(p => {
+          if (!p.id) p.id = uid();
+          p.waterings = Array.isArray(p.waterings) ? p.waterings.slice().sort() : [];
+          p.interval = Math.max(1, parseInt(p.interval, 10) || 7);
+          if (!TYPES[p.type]) p.type = 'custom';
+          p.emoji = p.emoji || '🪴';
+          p.name = p.name || 'Planta';
+        });
+        if (confirm('Això substituirà les dades actuals per les del fitxer (' + s.plants.length + ' plantes). Continuar?')){
+          state = s; save(); render();
+        }
+      }catch(err){ alert('El fitxer no és vàlid.'); }
+      e.target.value = '';
+    };
+    r.readAsText(f);
+  });
+
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
+</body>
+</html>
